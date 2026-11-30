@@ -61,16 +61,24 @@ st.markdown("""
         font-size: 0.9rem;
         border: none;
         border-radius: 10px;
-        padding: 10px 10px;
+        padding: 8px 10px;
         width: 100%;
         box-shadow: 0 4px 10px rgba(229, 57, 53, 0.3);
-        transition: all 0.3s ease;
+        transition: all 0.2s ease;
     }
 
     div.stButton > button:first-child:hover,
     div[data-testid="stFormSubmitButton"] > button:first-child:hover {
         background: linear-gradient(90deg, #E53935, #D32F2F);
         color: white;
+    }
+
+    .qtd-display {
+        text-align: center;
+        font-weight: 800;
+        font-size: 1rem;
+        color: #222222;
+        padding-top: 6px;
     }
 
     .badge-orange {
@@ -410,7 +418,7 @@ elif st.session_state.step == "basket_selection":
 # ==========================================
 elif st.session_state.step == "custom_builder":
     st.markdown('<div class="main-title">Monte sua Cesta 🛒</div>', unsafe_allow_html=True)
-    st.markdown('<div class="sub-title">Escolha a opção de peso/tamanho e a quantidade:</div>', unsafe_allow_html=True)
+    st.markdown('<div class="sub-title">Escolha o tamanho e toque em - ou + para ajustar:</div>', unsafe_allow_html=True)
 
     categorias = list(CATALOGO_ESTENDIDO.keys())
     tabs = st.tabs(categorias)
@@ -422,12 +430,10 @@ elif st.session_state.step == "custom_builder":
                 p_nome = prod["nome"]
                 lista_pesos = list(prod["variacoes"].keys())
 
-                col_nome, col_peso, col_qtd = st.columns([2.2, 2.0, 1.5])
+                col_info, col_stepper = st.columns([2.2, 2.3])
 
-                with col_nome:
+                with col_info:
                     st.markdown(f"**{p_nome}**")
-
-                with col_peso:
                     peso_sel = st.selectbox(
                         "Opção",
                         options=lista_pesos,
@@ -437,45 +443,58 @@ elif st.session_state.step == "custom_builder":
                     preco_sel = prod["variacoes"][peso_sel]
                     st.caption(f"R$ {preco_sel:.2f}")
 
-                with col_qtd:
-                    key_item = f"{p_id}_{peso_sel}"
-                    qtd_existente = 0
-                    if key_item in st.session_state.custom_basket and isinstance(st.session_state.custom_basket[key_item], dict):
-                        qtd_existente = st.session_state.custom_basket[key_item].get("qtd", 0)
+                key_item = f"{p_id}_{peso_sel}"
+                qtd_atual = 0
+                if key_item in st.session_state.custom_basket and isinstance(st.session_state.custom_basket[key_item], dict):
+                    qtd_atual = st.session_state.custom_basket[key_item].get("qtd", 0)
 
-                    nova_qtd = st.number_input(
-                        "Qtd",
-                        min_value=0,
-                        max_value=20,
-                        value=qtd_existente,
-                        key=f"qtd_{key_item}",
-                        label_visibility="collapsed"
-                    )
+                with col_stepper:
+                    st.markdown("<div style='height: 6px;'></div>", unsafe_allow_html=True)
+                    c_minus, c_val, c_plus = st.columns([1.0, 1.0, 1.0])
 
-                    if nova_qtd > 0:
-                        st.session_state.custom_basket[key_item] = {
-                            "nome": f"{p_nome} ({peso_sel})",
-                            "qtd": nova_qtd,
-                            "preco_un": preco_sel
-                        }
-                    elif key_item in st.session_state.custom_basket:
-                        del st.session_state.custom_basket[key_item]
+                    with c_minus:
+                        if st.button("−", key=f"minus_{key_item}"):
+                            nova_qtd = max(0, qtd_atual - 1)
+                            if nova_qtd > 0:
+                                st.session_state.custom_basket[key_item] = {
+                                    "nome": f"{p_nome} ({peso_sel})",
+                                    "qtd": nova_qtd,
+                                    "preco_un": preco_sel
+                                }
+                            elif key_item in st.session_state.custom_basket:
+                                del st.session_state.custom_basket[key_item]
+                            st.rerun()
+
+                    with c_val:
+                        st.markdown(f"<div class='qtd-display'>{qtd_atual}</div>", unsafe_allow_html=True)
+
+                    with c_plus:
+                        if st.button("+", key=f"plus_{key_item}"):
+                            nova_qtd = min(20, qtd_atual + 1)
+                            st.session_state.custom_basket[key_item] = {
+                                "nome": f"{p_nome} ({peso_sel})",
+                                "qtd": nova_qtd,
+                                "preco_un": preco_sel
+                            }
+                            st.rerun()
 
                 st.markdown("<hr style='margin: 8px 0; border-top: 1px solid #f0f0f0;'>", unsafe_allow_html=True)
 
     total_itens = 0
+    total_estimado = 0.0
     for v in st.session_state.custom_basket.values():
         if isinstance(v, dict) and "qtd" in v:
             total_itens += v["qtd"]
+            total_estimado += v["qtd"] * v.get("preco_un", 0.0)
 
-    st.markdown(f"**Total de pacotes/unidades:** `{total_itens}`")
+    st.markdown(f"**Total de pacotes/unidades:** `{total_itens}` — **Base:** `R$ {total_estimado:.2f}`")
 
     if total_itens > 0:
         if st.button("Ver Comparativo de Preços ➔"):
             st.session_state.step = "results"
             st.rerun()
     else:
-        st.info("Adicione pelo menos 1 item para continuar.")
+        st.info("Toque em + em pelo menos 1 item para continuar.")
 
     if st.button("⬅️ Voltar"):
         st.session_state.step = "basket_selection"
