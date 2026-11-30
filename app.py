@@ -14,7 +14,7 @@ st.set_page_config(
 st.markdown("""
     <style>
     .stApp { background-color: #F0F2F5; }
-    
+
     .block-container {
         max-width: 420px !important;
         background-color: #FFFFFF;
@@ -24,11 +24,11 @@ st.markdown("""
         margin-top: 3rem;
         margin-bottom: 3rem;
     }
-    
+
     #MainMenu {visibility: hidden;}
     footer {visibility: hidden;}
     header {visibility: hidden;}
-    
+
     .main-title {
         color: #E53935;
         font-size: 1.8rem;
@@ -36,7 +36,7 @@ st.markdown("""
         text-align: center;
         margin-bottom: 0px;
     }
-    
+
     .sub-title {
         color: #666666;
         font-size: 0.95rem;
@@ -52,8 +52,9 @@ st.markdown("""
         box-shadow: 0px 2px 8px rgba(0, 0, 0, 0.04);
         margin-bottom: 12px;
     }
-    
-    div.stButton > button:first-child {
+
+    div.stButton > button:first-child,
+    div[data-testid="stFormSubmitButton"] > button:first-child {
         background: linear-gradient(90deg, #FF6F00, #E53935);
         color: white;
         font-weight: bold;
@@ -65,8 +66,9 @@ st.markdown("""
         box-shadow: 0 4px 10px rgba(229, 57, 53, 0.3);
         transition: all 0.3s ease;
     }
-    
-    div.stButton > button:first-child:hover {
+
+    div.stButton > button:first-child:hover,
+    div[data-testid="stFormSubmitButton"] > button:first-child:hover {
         background: linear-gradient(90deg, #E53935, #D32F2F);
         color: white;
     }
@@ -81,13 +83,13 @@ st.markdown("""
         display: inline-block;
         margin-bottom: 6px;
     }
-    
+
     .price-tag {
         font-size: 1.2rem;
         font-weight: 800;
         color: #2E7D32;
     }
-    
+
     .address-text {
         color: #555555;
         font-size: 0.82rem;
@@ -153,15 +155,16 @@ REDES_SUPERMERCADOS_REAIS = [
     }
 ]
 
-# Funções de Apoio Geográfico Robustas (ViaCEP + Nominatim por Texto Completo + Haversine)
-@st.cache_data(show_spinner=False)
+
+# Funções de Apoio Geográfico Robustas (ViaCEP + Nominatim com Cache e Timeout Curto)
+@st.cache_data(ttl=3600, show_spinner=False)
 def consultar_viacep(cep_string):
     cep_limpo = "".join(filter(str.isdigit, str(cep_string)))
     if len(cep_limpo) != 8:
         return None
     try:
         url = f"https://viacep.com.br/ws/{cep_limpo}/json/"
-        response = requests.get(url, timeout=3)
+        response = requests.get(url, timeout=2.5)
         if response.status_code == 200:
             data = response.json()
             if "erro" not in data:
@@ -170,66 +173,74 @@ def consultar_viacep(cep_string):
         pass
     return None
 
-@st.cache_data(show_spinner=False)
+
+@st.cache_data(ttl=3600, show_spinner=False)
+def buscar_lat_lon_nominatim(query_text):
+    headers = {"User-Agent": "MapCompraApp/1.0 (contato@mapcompra.local)"}
+    try:
+        url = (
+            "https://nominatim.openstreetmap.org/search"
+            f"?q={requests.utils.quote(query_text)}&format=json&limit=1"
+        )
+        response = requests.get(url, headers=headers, timeout=2.5)
+        if response.status_code == 200:
+            data = response.json()
+            if data:
+                return float(data[0]["lat"]), float(data[0]["lon"])
+    except Exception:
+        pass
+    return None, None
+
+
+@st.cache_data(ttl=3600, show_spinner=False)
 def obter_coordenadas_precisas(cep_string):
     dados_cep = consultar_viacep(cep_string)
     if not dados_cep:
         return None, None, None
-        
-    logradouro = dados_cep.get('logradouro', '')
-    bairro = dados_cep.get('bairro', '')
-    cidade = dados_cep.get('localidade', 'São Paulo')
-    uf = dados_cep.get('uf', 'SP')
-    
-    headers = {'User-Agent': 'MapCompraApp/1.0'}
-    
-    # Tentativa 1: Pesquisa detalhada por rua + bairro + cidade
+
+    logradouro = dados_cep.get("logradouro", "")
+    bairro = dados_cep.get("bairro", "")
+    cidade = dados_cep.get("localidade", "São Paulo")
+    uf = dados_cep.get("uf", "SP")
+
     if logradouro:
-        query = f"{logradouro}, {bairro}, {cidade}, {uf}, Brazil"
-        try:
-            url = f"https://nominatim.openstreetmap.org/search?q={requests.utils.quote(query)}&format=json&limit=1"
-            response = requests.get(url, headers=headers, timeout=4)
-            if response.status_code == 200:
-                data = response.json()
-                if data:
-                    return float(data[0]['lat']), float(data[0]['lon']), dados_cep
-        except Exception:
-            pass
-            
-    # Tentativa 2: Pesquisa por bairro + cidade (caso a rua específica não esteja mapeada)
+        lat, lon = buscar_lat_lon_nominatim(f"{logradouro}, {bairro}, {cidade}, {uf}, Brazil")
+        if lat is not None and lon is not None:
+            return lat, lon, dados_cep
+
     if bairro:
-        query_bairro = f"{bairro}, {cidade}, {uf}, Brazil"
-        try:
-            url = f"https://nominatim.openstreetmap.org/search?q={requests.utils.quote(query_bairro)}&format=json&limit=1"
-            response = requests.get(url, headers=headers, timeout=4)
-            if response.status_code == 200:
-                data = response.json()
-                if data:
-                    return float(data[0]['lat']), float(data[0]['lon']), dados_cep
-        except Exception:
-            pass
-            
-    return None, None, dados_cep
+        lat, lon = buscar_lat_lon_nominatim(f"{bairro}, {cidade}, {uf}, Brazil")
+        if lat is not None and lon is not None:
+            return lat, lon, dados_cep
+
+    lat, lon = buscar_lat_lon_nominatim(f"{cidade}, {uf}, Brazil")
+    return lat, lon, dados_cep
+
 
 def calcular_distancia_haversine(lat1, lon1, lat2, lon2):
     R = 6371.0
     dlat = math.radians(lat2 - lat1)
     dlon = math.radians(lon2 - lon1)
-    a = math.sin(dlat / 2)**2 + math.cos(math.radians(lat1)) * math.cos(math.radians(lat2)) * math.sin(dlon / 2)**2
+    a = (
+        math.sin(dlat / 2) ** 2
+        + math.cos(math.radians(lat1))
+        * math.cos(math.radians(lat2))
+        * math.sin(dlon / 2) ** 2
+    )
     c = 2 * math.asin(math.sqrt(a))
     return R * c
 
+
 def gerar_lojas_com_distancia_real(cep, raio_busca):
     lat_user, lon_user, dados_cep = obter_coordenadas_precisas(cep)
-    
-    # Fallback seguro para coordenadas centrais de São Paulo caso a API falhe temporariamente
-    if not lat_user or not lon_user:
+
+    if lat_user is None or lon_user is None:
         lat_user, lon_user = -23.5505, -46.6333
-        
+
     lojas_calculadas = []
     for loja in REDES_SUPERMERCADOS_REAIS:
         dist = calcular_distancia_haversine(lat_user, lon_user, loja["lat"], loja["lon"])
-        
+
         if dist <= raio_busca:
             preco_base_cesta = 280.00 * loja["preco_base_fator"]
             lojas_calculadas.append({
@@ -239,9 +250,10 @@ def gerar_lojas_com_distancia_real(cep, raio_busca):
                 "preco_cesta": round(preco_base_cesta, 2),
                 "fator_custom": loja["preco_base_fator"]
             })
-            
+
     lojas_calculadas = sorted(lojas_calculadas, key=lambda x: x["distancia_km"])
     return lojas_calculadas, dados_cep
+
 
 # 4. Dados dos Produtos
 ITENS_CESTA_OFICIAL = [
@@ -282,60 +294,58 @@ CATALOGO_ESTENDIDO = {
 }
 
 # 5. Estado da Sessão
-if 'step' not in st.session_state:
-    st.session_state.step = 'location_setup'
-if 'basket_type' not in st.session_state:
+if "step" not in st.session_state:
+    st.session_state.step = "location_setup"
+if "basket_type" not in st.session_state:
     st.session_state.basket_type = None
-if 'custom_basket' not in st.session_state:
+if "custom_basket" not in st.session_state:
     st.session_state.custom_basket = {}
-if 'user_cep' not in st.session_state:
-    st.session_state.user_cep = "05005030" # Exemplo padrão do Allianz Parque (Perdizes)
-if 'dados_endereco' not in st.session_state:
+if "user_cep" not in st.session_state:
+    st.session_state.user_cep = "05005030"
+if "dados_endereco" not in st.session_state:
     st.session_state.dados_endereco = None
-if 'search_radius' not in st.session_state:
+if "search_radius" not in st.session_state:
     st.session_state.search_radius = 15
 
 # ==========================================
 # TELA 1: CONFIGURAÇÃO DE LOCALIZAÇÃO
 # ==========================================
-if st.session_state.step == 'location_setup':
+if st.session_state.step == "location_setup":
     st.markdown('<div class="main-title">MapCompra 🛒📍</div>', unsafe_allow_html=True)
     st.markdown('<div class="sub-title">Insira o seu CEP para calcular a distância exata até os atacarejos.</div>', unsafe_allow_html=True)
-    
-    st.markdown('<div class="card-box">', unsafe_allow_html=True)
-    cep_input = st.text_input("Digite seu CEP (apenas números):", value=st.session_state.user_cep)
-    
-    if cep_input:
-        info_cep = consultar_viacep(cep_input)
-        if info_cep:
-            st.session_state.dados_endereco = info_cep
-            st.success(f"📍 **Localizado:** {info_cep.get('bairro', 'Centro')} - {info_cep.get('localidade')}/{info_cep.get('uf')}")
-        else:
-            st.warning("⚠️ Insira um CEP válido de 8 dígitos.")
-            st.session_state.dados_endereco = None
-            
-    radius_input = st.slider(
-        "Raio máximo de busca (km):",
-        min_value=1,
-        max_value=30,
-        value=st.session_state.search_radius,
-        step=1
-    )
-    st.markdown('</div>', unsafe_allow_html=True)
-    
-    if st.button("Continuar para Escolha de Cesta ➔"):
+
+    with st.form("form_localizacao"):
+        cep_input = st.text_input("Digite seu CEP (apenas números):", value=st.session_state.user_cep)
+        radius_input = st.slider(
+            "Raio máximo de busca (km):",
+            min_value=1,
+            max_value=30,
+            value=st.session_state.search_radius,
+            step=1
+        )
+        submitted = st.form_submit_button("Continuar para Escolha de Cesta ➔")
+
+    if submitted:
         st.session_state.user_cep = cep_input
         st.session_state.search_radius = radius_input
-        st.session_state.step = 'basket_selection'
+        info_cep = consultar_viacep(cep_input)
+        st.session_state.dados_endereco = info_cep
+        if not info_cep:
+            st.warning("⚠️ CEP não encontrado ou inválido; usando referência padrão se necessário.")
+        st.session_state.step = "basket_selection"
         st.rerun()
 
 # ==========================================
 # TELA 2: SELEÇÃO DO TIPO DE CESTA
 # ==========================================
-elif st.session_state.step == 'basket_selection':
+elif st.session_state.step == "basket_selection":
     st.markdown('<div class="main-title">Simulador de Cesta 🛍️</div>', unsafe_allow_html=True)
     st.markdown('<div class="sub-title">Como prefere montar a sua compra hoje?</div>', unsafe_allow_html=True)
-    
+
+    if st.session_state.dados_endereco:
+        end = st.session_state.dados_endereco
+        st.caption(f"📍 Região: {end.get('bairro', 'Centro')} - {end.get('localidade')}/{end.get('uf')} (até {st.session_state.search_radius} km)")
+
     st.markdown("""
         <div class="card-box">
             <span class="badge-orange">🇧🇷 Padrão Oficial do Governo</span>
@@ -343,10 +353,10 @@ elif st.session_state.step == 'basket_selection':
             <p style="color: #666; font-size: 0.85rem;">Arroz, feijão, carne, óleo, leite, café, açúcar, pão, farinha, macarrão, tomate, batata e manteiga.</p>
         </div>
     """, unsafe_allow_html=True)
-    
+
     if st.button("Selecionar Cesta Oficial (DIEESE)"):
-        st.session_state.basket_type = 'oficial'
-        st.session_state.step = 'results'
+        st.session_state.basket_type = "oficial"
+        st.session_state.step = "results"
         st.rerun()
 
     st.markdown("<br>", unsafe_allow_html=True)
@@ -358,23 +368,23 @@ elif st.session_state.step == 'basket_selection':
             <p style="color: #666; font-size: 0.85rem;">Escolha itens e tamanhos no catálogo estendido (Limpeza, Higiene e mais).</p>
         </div>
     """, unsafe_allow_html=True)
-    
+
     if st.button("Montar Cesta Customizada"):
-        st.session_state.basket_type = 'custom'
+        st.session_state.basket_type = "custom"
         if not st.session_state.custom_basket:
             st.session_state.custom_basket = {}
-        st.session_state.step = 'custom_builder'
+        st.session_state.step = "custom_builder"
         st.rerun()
 
     st.markdown("<br>", unsafe_allow_html=True)
     if st.button("⬅️ Alterar CEP/Raio"):
-        st.session_state.step = 'location_setup'
+        st.session_state.step = "location_setup"
         st.rerun()
 
 # ==========================================
 # TELA 3: MONTAGEM DA CESTA CUSTOMIZADA
 # ==========================================
-elif st.session_state.step == 'custom_builder':
+elif st.session_state.step == "custom_builder":
     st.markdown('<div class="main-title">Monte sua Cesta 🛒</div>', unsafe_allow_html=True)
     st.markdown('<div class="sub-title">Escolha a opção de peso/tamanho e a quantidade:</div>', unsafe_allow_html=True)
 
@@ -387,12 +397,12 @@ elif st.session_state.step == 'custom_builder':
                 p_id = prod["id"]
                 p_nome = prod["nome"]
                 lista_pesos = list(prod["variacoes"].keys())
-                
+
                 col_nome, col_peso, col_qtd = st.columns([2.2, 2.0, 1.5])
-                
+
                 with col_nome:
                     st.markdown(f"**{p_nome}**")
-                
+
                 with col_peso:
                     peso_sel = st.selectbox(
                         "Opção",
@@ -408,7 +418,7 @@ elif st.session_state.step == 'custom_builder':
                     qtd_existente = 0
                     if key_item in st.session_state.custom_basket and isinstance(st.session_state.custom_basket[key_item], dict):
                         qtd_existente = st.session_state.custom_basket[key_item].get("qtd", 0)
-                    
+
                     nova_qtd = st.number_input(
                         "Qtd",
                         min_value=0,
@@ -426,7 +436,7 @@ elif st.session_state.step == 'custom_builder':
                         }
                     elif key_item in st.session_state.custom_basket:
                         del st.session_state.custom_basket[key_item]
-                        
+
                 st.markdown("<hr style='margin: 8px 0; border-top: 1px solid #f0f0f0;'>", unsafe_allow_html=True)
 
     total_itens = 0
@@ -438,28 +448,28 @@ elif st.session_state.step == 'custom_builder':
 
     if total_itens > 0:
         if st.button("Ver Comparativo de Preços ➔"):
-            st.session_state.step = 'results'
+            st.session_state.step = "results"
             st.rerun()
     else:
         st.info("Adicione pelo menos 1 item para continuar.")
 
     if st.button("⬅️ Voltar"):
-        st.session_state.step = 'basket_selection'
+        st.session_state.step = "basket_selection"
         st.rerun()
 
 # ==========================================
 # TELA 4: RESULTADOS E COMPARAÇÃO DINÂMICA
 # ==========================================
-elif st.session_state.step == 'results':
+elif st.session_state.step == "results":
     st.markdown('<div class="main-title">Comparativo Dinâmico 📍</div>', unsafe_allow_html=True)
-    
+
     end_info = st.session_state.dados_endereco or {}
     ref_local = f"{end_info.get('bairro', 'Região')} - {end_info.get('localidade', 'São Paulo')}" if end_info else st.session_state.user_cep
-    
+
     sub_text = f"Lojas num raio de até <strong>{st.session_state.search_radius} km</strong> (Ref: {ref_local})"
     st.markdown(f'<div class="sub-title">{sub_text}</div>', unsafe_allow_html=True)
 
-    if st.session_state.basket_type == 'oficial':
+    if st.session_state.basket_type == "oficial":
         with st.expander("📋 Ver 13 itens inclusos nesta Cesta Padrão (DIEESE)"):
             for item in ITENS_CESTA_OFICIAL:
                 st.markdown(f"- {item}")
@@ -468,17 +478,17 @@ elif st.session_state.step == 'results':
             for item_data in st.session_state.custom_basket.values():
                 if isinstance(item_data, dict) and "nome" in item_data:
                     st.markdown(f"- {item_data['nome']} x {item_data['qtd']}")
-    
+
     st.markdown("<br>", unsafe_allow_html=True)
 
     base_lojas, dados_cep_atual = gerar_lojas_com_distancia_real(st.session_state.user_cep, st.session_state.search_radius)
     if dados_cep_atual:
         st.session_state.dados_endereco = dados_cep_atual
 
-    if st.session_state.basket_type == 'custom':
+    if st.session_state.basket_type == "custom":
         valor_base_custom = sum(
-            item["preco_un"] * item["qtd"] 
-            for item in st.session_state.custom_basket.values() 
+            item["preco_un"] * item["qtd"]
+            for item in st.session_state.custom_basket.values()
             if isinstance(item, dict) and "preco_un" in item
         )
 
@@ -487,15 +497,15 @@ elif st.session_state.step == 'results':
     else:
         for loja in base_lojas:
             loja["preco_exibido"] = loja["preco_cesta"]
-    
+
     lojas_filtradas = sorted(base_lojas, key=lambda x: x["distancia_km"])
-    
+
     if not lojas_filtradas:
         st.warning(f"⚠️ Nenhuma unidade encontrada neste raio de {st.session_state.search_radius} km. Tente aumentar o raio de busca.")
     else:
         vencedor = lojas_filtradas[0]
         demais_lojas = lojas_filtradas[1:]
-        
+
         card_vencedor_html = (
             f'<div class="card-box" style="border: 2px solid #2E7D32; background-color: #F1F8E9;">'
             f'<span class="badge-orange" style="background-color: #C8E6C9; color: #2E7D32;">🏆 Menor Preço Total</span>'
@@ -510,7 +520,7 @@ elif st.session_state.step == 'results':
         if demais_lojas:
             st.markdown("---")
             st.markdown("#### Demais Opções Disponíveis na Região:")
-            
+
             for loja in demais_lojas:
                 card_loja_html = (
                     f'<div class="card-box">'
@@ -523,19 +533,19 @@ elif st.session_state.step == 'results':
                 st.markdown(card_loja_html, unsafe_allow_html=True)
 
     st.markdown("<br>", unsafe_allow_html=True)
-    
+
     col_btn1, col_btn2 = st.columns(2)
-    
+
     with col_btn1:
         if st.button("📍 Alterar CEP/Raio"):
-            st.session_state.step = 'location_setup'
+            st.session_state.step = "location_setup"
             st.rerun()
-            
+
     with col_btn2:
-        texto_botao = "✏️ Alterar Itens" if st.session_state.basket_type == 'custom' else "🛒 Mudar Cesta"
+        texto_botao = "✏️ Alterar Itens" if st.session_state.basket_type == "custom" else "🛒 Mudar Cesta"
         if st.button(texto_botao):
-            if st.session_state.basket_type == 'custom':
-                st.session_state.step = 'custom_builder'
+            if st.session_state.basket_type == "custom":
+                st.session_state.step = "custom_builder"
             else:
-                st.session_state.step = 'basket_selection'
+                st.session_state.step = "basket_selection"
             st.rerun()
