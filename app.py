@@ -11,7 +11,7 @@ st.set_page_config(
     initial_sidebar_state="collapsed"
 )
 
-# 2. CSS Personalizado (Tela Unificada Branca + Alto Contraste Mobile)
+# 2. CSS Personalizado (Tela Unificada Branca + Alto Contraste + Botões Verde Floresta com Relevo)
 st.markdown("""
     <style>
     :root {
@@ -146,22 +146,34 @@ st.markdown("""
 
     div.stButton > button:first-child,
     div[data-testid="stFormSubmitButton"] > button:first-child {
-        background: linear-gradient(90deg, #FF6F00, #E53935);
+        background-color: #2E7D32 !important;
+        background-image: none !important;
         color: #FFFFFF !important;
         font-weight: bold;
         font-size: 0.9rem;
-        border: none;
+        border: 1px solid #256628 !important;
+        border-top: 1px solid #43A047 !important;
+        border-bottom: 4px solid #1B5E20 !important;
         border-radius: 10px;
         padding: 8px 10px;
         width: 100%;
-        box-shadow: 0 4px 10px rgba(229, 57, 53, 0.25);
-        transition: all 0.2s ease;
+        box-shadow: 0 3px 6px rgba(27, 94, 32, 0.18);
+        transition: transform 0.12s ease, background-color 0.15s ease, border-bottom-width 0.12s ease;
     }
 
     div.stButton > button:first-child:hover,
     div[data-testid="stFormSubmitButton"] > button:first-child:hover {
-        background: linear-gradient(90deg, #E53935, #D32F2F);
+        background-color: #256628 !important;
+        background-image: none !important;
         color: #FFFFFF !important;
+    }
+
+    div.stButton > button:first-child:active,
+    div[data-testid="stFormSubmitButton"] > button:first-child:active {
+        background-color: #1B5E20 !important;
+        background-image: none !important;
+        border-bottom-width: 2px !important;
+        transform: translateY(2px);
     }
 
     .qtd-display {
