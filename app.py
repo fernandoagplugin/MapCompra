@@ -11,7 +11,7 @@ st.set_page_config(
     initial_sidebar_state="collapsed"
 )
 
-# 2. CSS Personalizado (Tela Unificada Branca + Alto Contraste + Botões Verde Floresta com Relevo)
+# 2. CSS Personalizado (Tela Unificada Branca + Alto Contraste + Botões Vermelhos com Relevo)
 st.markdown("""
     <style>
     :root {
@@ -144,36 +144,52 @@ st.markdown("""
         margin-bottom: 12px;
     }
 
-    div.stButton > button:first-child,
-    div[data-testid="stFormSubmitButton"] > button:first-child {
-        background-color: #2E7D32 !important;
+    div.stButton > button,
+    div[data-testid="stFormSubmitButton"] > button {
+        background-color: #C62828 !important;
         background-image: none !important;
         color: #FFFFFF !important;
-        font-weight: bold;
-        font-size: 0.9rem;
-        border: 1px solid #256628 !important;
-        border-top: 1px solid #43A047 !important;
-        border-bottom: 4px solid #1B5E20 !important;
-        border-radius: 10px;
-        padding: 8px 10px;
-        width: 100%;
-        box-shadow: 0 3px 6px rgba(27, 94, 32, 0.18);
-        transition: transform 0.12s ease, background-color 0.15s ease, border-bottom-width 0.12s ease;
+        font-weight: 700 !important;
+        font-size: 0.9rem !important;
+        border: 1px solid #B71C1C !important;
+        border-top: 1px solid #E53935 !important;
+        border-bottom: 4px solid #8E0000 !important;
+        border-radius: 10px !important;
+        padding: 8px 10px !important;
+        width: 100% !important;
+        box-shadow: 0 3px 6px rgba(142, 0, 0, 0.20) !important;
+        transition: transform 0.12s ease, background-color 0.15s ease, border-bottom-width 0.12s ease !important;
     }
 
-    div.stButton > button:first-child:hover,
-    div[data-testid="stFormSubmitButton"] > button:first-child:hover {
-        background-color: #256628 !important;
-        background-image: none !important;
+    div.stButton > button *,
+    div[data-testid="stFormSubmitButton"] > button * {
         color: #FFFFFF !important;
     }
 
-    div.stButton > button:first-child:active,
-    div[data-testid="stFormSubmitButton"] > button:first-child:active {
-        background-color: #1B5E20 !important;
+    div.stButton > button:hover,
+    div[data-testid="stFormSubmitButton"] > button:hover {
+        background-color: #B71C1C !important;
         background-image: none !important;
+        color: #FFFFFF !important;
+    }
+
+    div.stButton > button:hover *,
+    div[data-testid="stFormSubmitButton"] > button:hover * {
+        color: #FFFFFF !important;
+    }
+
+    div.stButton > button:active,
+    div[data-testid="stFormSubmitButton"] > button:active {
+        background-color: #8E0000 !important;
+        background-image: none !important;
+        color: #FFFFFF !important;
         border-bottom-width: 2px !important;
-        transform: translateY(2px);
+        transform: translateY(2px) !important;
+    }
+
+    div.stButton > button:active *,
+    div[data-testid="stFormSubmitButton"] > button:active * {
+        color: #FFFFFF !important;
     }
 
     .qtd-display {
@@ -442,284 +458,3 @@ if "user_cep" not in st.session_state:
 if "dados_endereco" not in st.session_state:
     st.session_state.dados_endereco = None
 if "search_radius" not in st.session_state:
-    st.session_state.search_radius = 15
-
-# ==========================================
-# ABERTURA ANIMADA (1X POR SESSÃO)
-# ==========================================
-if not st.session_state.splash_done:
-    splash_placeholder = st.empty()
-    splash_placeholder.markdown("""
-        <div class="splash-wrap">
-            <div class="splash-cart">
-                <svg width="82" height="82" viewBox="0 0 24 24" fill="none" stroke="#E53935" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                    <circle cx="9" cy="21" r="1.4" fill="#E53935"></circle>
-                    <circle cx="20" cy="21" r="1.4" fill="#E53935"></circle>
-                    <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 1.95-1.57L23 6H6"></path>
-                </svg>
-            </div>
-            <div class="splash-title">MapCompra</div>
-        </div>
-    """, unsafe_allow_html=True)
-    time.sleep(1.35)
-    splash_placeholder.empty()
-    st.session_state.splash_done = True
-    st.rerun()
-
-# ==========================================
-# TELA 1: CONFIGURAÇÃO DE LOCALIZAÇÃO
-# ==========================================
-if st.session_state.step == "location_setup":
-    st.markdown('<div class="main-title">MapCompra 🛒📍</div>', unsafe_allow_html=True)
-    st.markdown('<div class="sub-title">Insira o seu CEP para calcular a distância exata até os atacarejos.</div>', unsafe_allow_html=True)
-
-    with st.form("form_localizacao"):
-        cep_input = st.text_input("Digite seu CEP (apenas números):", value=st.session_state.user_cep)
-        radius_input = st.slider(
-            "Raio máximo de busca (km):",
-            min_value=1,
-            max_value=30,
-            value=st.session_state.search_radius,
-            step=1
-        )
-        submitted = st.form_submit_button("Continuar para Escolha de Cesta ➔")
-
-    if submitted:
-        st.session_state.user_cep = cep_input
-        st.session_state.search_radius = radius_input
-        info_cep = consultar_viacep(cep_input)
-        st.session_state.dados_endereco = info_cep
-        if not info_cep:
-            st.warning("⚠️ CEP não encontrado ou inválido; usando referência padrão se necessário.")
-        st.session_state.step = "basket_selection"
-        st.rerun()
-
-# ==========================================
-# TELA 2: SELEÇÃO DO TIPO DE CESTA
-# ==========================================
-elif st.session_state.step == "basket_selection":
-    st.markdown('<div class="main-title">Simulador de Cesta 🛍️</div>', unsafe_allow_html=True)
-    st.markdown('<div class="sub-title">Como prefere montar a sua compra hoje?</div>', unsafe_allow_html=True)
-
-    if st.session_state.dados_endereco:
-        end = st.session_state.dados_endereco
-        st.caption(f"📍 Região: {end.get('bairro', 'Centro')} - {end.get('localidade')}/{end.get('uf')} (até {st.session_state.search_radius} km)")
-
-    st.markdown("""
-        <div class="card-box">
-            <span class="badge-orange">🇧🇷 Padrão Oficial do Governo</span>
-            <h4 style="margin: 5px 0; color: #E53935 !important;">Cesta Básica Nacional (13 Itens)</h4>
-            <p style="color: #4A4A4A !important; font-size: 0.85rem;">Arroz, feijão, carne, óleo, leite, café, açúcar, pão, farinha, macarrão, tomate, batata e manteiga.</p>
-        </div>
-    """, unsafe_allow_html=True)
-
-    if st.button("Selecionar Cesta Oficial (DIEESE)"):
-        st.session_state.basket_type = "oficial"
-        st.session_state.step = "results"
-        st.rerun()
-
-    st.markdown("<br>", unsafe_allow_html=True)
-
-    st.markdown("""
-        <div class="card-box">
-            <span class="badge-orange">⚙️ 100% Customizável</span>
-            <h4 style="margin: 5px 0; color: #E53935 !important;">Cesta Personalizada</h4>
-            <p style="color: #4A4A4A !important; font-size: 0.85rem;">Escolha itens e tamanhos no catálogo estendido (Limpeza, Higiene e mais).</p>
-        </div>
-    """, unsafe_allow_html=True)
-
-    if st.button("Montar Cesta Customizada"):
-        st.session_state.basket_type = "custom"
-        if not st.session_state.custom_basket:
-            st.session_state.custom_basket = {}
-        st.session_state.step = "custom_builder"
-        st.rerun()
-
-    st.markdown("<br>", unsafe_allow_html=True)
-    if st.button("⬅️ Alterar CEP/Raio"):
-        st.session_state.step = "location_setup"
-        st.rerun()
-
-# ==========================================
-# TELA 3: MONTAGEM DA CESTA CUSTOMIZADA
-# ==========================================
-elif st.session_state.step == "custom_builder":
-    st.markdown('<div class="main-title">Monte sua Cesta 🛒</div>', unsafe_allow_html=True)
-    st.markdown('<div class="sub-title">Escolha o tamanho e toque em - ou + para ajustar:</div>', unsafe_allow_html=True)
-
-    categorias = list(CATALOGO_ESTENDIDO.keys())
-    tabs = st.tabs(categorias)
-
-    for i, cat in enumerate(categorias):
-        with tabs[i]:
-            for prod in CATALOGO_ESTENDIDO[cat]:
-                p_id = prod["id"]
-                p_nome = prod["nome"]
-                lista_pesos = list(prod["variacoes"].keys())
-
-                col_info, col_stepper = st.columns([2.2, 2.3])
-
-                with col_info:
-                    st.markdown(f"**{p_nome}**")
-                    peso_sel = st.selectbox(
-                        "Opção",
-                        options=lista_pesos,
-                        key=f"sel_{p_id}",
-                        label_visibility="collapsed"
-                    )
-                    preco_sel = prod["variacoes"][peso_sel]
-                    st.caption(f"R$ {preco_sel:.2f}")
-
-                key_item = f"{p_id}_{peso_sel}"
-                qtd_atual = 0
-                if key_item in st.session_state.custom_basket and isinstance(st.session_state.custom_basket[key_item], dict):
-                    qtd_atual = st.session_state.custom_basket[key_item].get("qtd", 0)
-
-                with col_stepper:
-                    st.markdown("<div style='height: 6px;'></div>", unsafe_allow_html=True)
-                    c_minus, c_val, c_plus = st.columns([1.0, 1.0, 1.0])
-
-                    with c_minus:
-                        if st.button("−", key=f"minus_{key_item}"):
-                            nova_qtd = max(0, qtd_atual - 1)
-                            if nova_qtd > 0:
-                                st.session_state.custom_basket[key_item] = {
-                                    "nome": f"{p_nome} ({peso_sel})",
-                                    "qtd": nova_qtd,
-                                    "preco_un": preco_sel
-                                }
-                            elif key_item in st.session_state.custom_basket:
-                                del st.session_state.custom_basket[key_item]
-                            st.rerun()
-
-                    with c_val:
-                        st.markdown(f"<div class='qtd-display'>{qtd_atual}</div>", unsafe_allow_html=True)
-
-                    with c_plus:
-                        if st.button("+", key=f"plus_{key_item}"):
-                            nova_qtd = min(20, qtd_atual + 1)
-                            st.session_state.custom_basket[key_item] = {
-                                "nome": f"{p_nome} ({peso_sel})",
-                                "qtd": nova_qtd,
-                                "preco_un": preco_sel
-                            }
-                            st.rerun()
-
-                st.markdown("<hr style='margin: 8px 0; border-top: 1px solid #f0f0f0;'>", unsafe_allow_html=True)
-
-    total_itens = 0
-    total_estimado = 0.0
-    for v in st.session_state.custom_basket.values():
-        if isinstance(v, dict) and "qtd" in v:
-            total_itens += v["qtd"]
-            total_estimado += v["qtd"] * v.get("preco_un", 0.0)
-
-    st.markdown(f"**Total de pacotes/unidades:** `{total_itens}` — **Base:** `R$ {total_estimado:.2f}`")
-
-    if total_itens > 0:
-        if st.button("Ver Comparativo de Preços ➔"):
-            st.session_state.step = "results"
-            st.rerun()
-    else:
-        st.info("Toque em + em pelo menos 1 item para continuar.")
-
-    if st.button("⬅️ Voltar"):
-        st.session_state.step = "basket_selection"
-        st.rerun()
-
-# ==========================================
-# TELA 4: RESULTADOS E COMPARAÇÃO DINÂMICA
-# ==========================================
-elif st.session_state.step == "results":
-    st.markdown('<div class="main-title">Comparativo Dinâmico 📍</div>', unsafe_allow_html=True)
-
-    base_lojas, dados_cep_atual, origem_coord = gerar_lojas_com_distancia_real(
-        st.session_state.user_cep,
-        st.session_state.search_radius
-    )
-    if dados_cep_atual:
-        st.session_state.dados_endereco = dados_cep_atual
-
-    end_info = st.session_state.dados_endereco or {}
-    ref_local = f"{end_info.get('bairro', 'Região')} - {end_info.get('localidade', 'São Paulo')}" if end_info else st.session_state.user_cep
-
-    sub_text = f"Lojas num raio de até <strong>{st.session_state.search_radius} km</strong> (Ref: {ref_local})"
-    st.markdown(f'<div class="sub-title">{sub_text}</div>', unsafe_allow_html=True)
-    st.caption(f"🎯 Ponto de cálculo: {origem_coord}")
-
-    if st.session_state.basket_type == "oficial":
-        with st.expander("📋 Ver 13 itens inclusos nesta Cesta Padrão (DIEESE)"):
-            for item in ITENS_CESTA_OFICIAL:
-                st.markdown(f"- {item}")
-    else:
-        with st.expander("📋 Ver produtos e pesos selecionados na sua Cesta Customizada"):
-            for item_data in st.session_state.custom_basket.values():
-                if isinstance(item_data, dict) and "nome" in item_data:
-                    st.markdown(f"- {item_data['nome']} x {item_data['qtd']}")
-
-    st.markdown("<br>", unsafe_allow_html=True)
-
-    if st.session_state.basket_type == "custom":
-        valor_base_custom = sum(
-            item["preco_un"] * item["qtd"]
-            for item in st.session_state.custom_basket.values()
-            if isinstance(item, dict) and "preco_un" in item
-        )
-
-        for loja in base_lojas:
-            loja["preco_exibido"] = valor_base_custom * loja["fator_custom"]
-    else:
-        for loja in base_lojas:
-            loja["preco_exibido"] = loja["preco_cesta"]
-
-    lojas_filtradas = sorted(base_lojas, key=lambda x: x["distancia_km"])
-
-    if not lojas_filtradas:
-        st.warning(f"⚠️ Nenhuma unidade encontrada neste raio de {st.session_state.search_radius} km. Tente aumentar o raio de busca.")
-    else:
-        vencedor = lojas_filtradas[0]
-        demais_lojas = lojas_filtradas[1:]
-
-        card_vencedor_html = (
-            f'<div class="card-box" style="border: 2px solid #2E7D32; background-color: #F1F8E9;">'
-            f'<span class="badge-orange" style="background-color: #C8E6C9; color: #1B5E20 !important;">🏆 Menor Preço Total</span>'
-            f'<h3 style="margin: 5px 0; color: #1B5E20 !important;">🛒 {vencedor["nome"]}</h3>'
-            f'<div class="address-text">📍 {vencedor["endereco"]} ({vencedor["distancia_km"]} km)</div>'
-            f'<div class="price-tag" style="margin-bottom: 6px;">R$ {vencedor["preco_exibido"]:.2f}</div>'
-            f'<div class="info-pagamento">💳🎫 Consulte formas de pagamento com a rede ({vencedor["nome"]}).</div>'
-            f'</div>'
-        )
-        st.markdown(card_vencedor_html, unsafe_allow_html=True)
-
-        if demais_lojas:
-            st.markdown("---")
-            st.markdown("#### Demais Opções Disponíveis na Região:")
-
-            for loja in demais_lojas:
-                card_loja_html = (
-                    f'<div class="card-box">'
-                    f'<strong style="color: #1E1E1E !important;">🛒 {loja["nome"]}</strong><br>'
-                    f'<div class="address-text">📍 {loja["endereco"]} ({loja["distancia_km"]} km)</div>'
-                    f'<span style="color: #C62828 !important; font-weight: bold; font-size: 1.05rem;">R$ {loja["preco_exibido"]:.2f}</span><br>'
-                    f'<div class="info-pagamento">💳🎫 Consulte formas de pagamento com a rede ({loja["nome"]}).</div>'
-                    f'</div>'
-                )
-                st.markdown(card_loja_html, unsafe_allow_html=True)
-
-    st.markdown("<br>", unsafe_allow_html=True)
-
-    col_btn1, col_btn2 = st.columns(2)
-
-    with col_btn1:
-        if st.button("📍 Alterar CEP/Raio"):
-            st.session_state.step = "location_setup"
-            st.rerun()
-
-    with col_btn2:
-        texto_botao = "✏️ Alterar Itens" if st.session_state.basket_type == "custom" else "🛒 Mudar Cesta"
-        if st.button(texto_botao):
-            if st.session_state.basket_type == "custom":
-                st.session_state.step = "custom_builder"
-            else:
-                st.session_state.step = "basket_selection"
-            st.rerun()
