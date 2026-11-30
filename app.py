@@ -128,8 +128,8 @@ REDES_SUPERMERCADOS_REAIS = [
     {
         "nome": "Giga Atacado",
         "endereco": "Av. Nova Cantareira, 5300 - Tremembé, São Paulo - SP",
-        "lat": -23.4610,
-        "lon": -46.6045,
+        "lat": -23.4555,
+        "lon": -46.6145,
         "preco_base_fator": 1.02
     },
     {
@@ -155,9 +155,21 @@ REDES_SUPERMERCADOS_REAIS = [
     }
 ]
 
+# Referências regionais de fallback (evita jogar para o Centro quando o Nominatim falha)
+FALLBACK_BAIRROS_SP = {
+    "jardim joana d'arc": (-23.4665, -46.5910, "Jardim Joana D'Arc (Zona Norte)"),
+    "jaçanã": (-23.4675, -46.5770, "Jaçanã (Zona Norte)"),
+    "tremembé": (-23.4570, -46.6120, "Tremembé (Zona Norte)"),
+    "santana": (-23.5015, -46.6260, "Santana (Zona Norte)"),
+    "limão": (-23.5040, -46.6740, "Limão (Zona Norte)"),
+    "perdizes": (-23.5365, -46.6745, "Perdizes (Zona Oeste)"),
+}
+FALLBACK_ZONA_NORTE_SP = (-23.4750, -46.5950, "Zona Norte - São Paulo")
+FALLBACK_CENTRO_SP = (-23.5505, -46.6333, "Centro - São Paulo")
 
-# Funções de Apoio Geográfico Robustas (ViaCEP + Nominatim com Cache e Timeout Curto)
-@st.cache_data(ttl=3600, show_spinner=False)
+
+# Funções de Apoio Geográfico Robustas (ViaCEP + Nominatim + Fallback Regional)
+@st.cache_data(ttl=300, show_spinner=False)
 def consultar_viacep(cep_string):
     cep_limpo = "".join(filter(str.isdigit, str(cep_string)))
     if len(cep_limpo) != 8:
@@ -174,7 +186,7 @@ def consultar_viacep(cep_string):
     return None
 
 
-@st.cache_data(ttl=3600, show_spinner=False)
+@st.cache_data(ttl=300, show_spinner=False)
 def buscar_lat_lon_nominatim(query_text):
     headers = {"User-Agent": "MapCompraApp/1.0 (contato@mapcompra.local)"}
     try:
@@ -192,11 +204,26 @@ def buscar_lat_lon_nominatim(query_text):
     return None, None
 
 
-@st.cache_data(ttl=3600, show_spinner=False)
+def fallback_por_bairro(bairro, cidade, cep_limpo):
+    bairro_norm = (bairro or "").strip().lower()
+    for chave, coords in FALLBACK_BAIRROS_SP.items():
+        if chave in bairro_norm:
+            return coords[0], coords[1], coords[2]
+
+    if (cidade or "").strip().lower() == "são paulo":
+        if cep_limpo.startswith(("02", "07")):
+            return FALLBACK_ZONA_NORTE_SP
+
+    return FALLBACK_CENTRO_SP
+
+
+@st.cache_data(ttl=300, show_spinner=False)
 def obter_coordenadas_precisas(cep_string):
-    dados_cep = consultar_viacep(cep_string)
+    cep_limpo = "".join(filter(str.isdigit, str(cep_string)))
+    dados_cep = consultar_viacep(cep_limpo)
     if not dados_cep:
-        return None, None, None
+        lat, lon, origem = FALLBACK_CENTRO_SP
+        return lat, lon, None, origem
 
     logradouro = dados_cep.get("logradouro", "")
     bairro = dados_cep.get("bairro", "")
@@ -206,15 +233,15 @@ def obter_coordenadas_precisas(cep_string):
     if logradouro:
         lat, lon = buscar_lat_lon_nominatim(f"{logradouro}, {bairro}, {cidade}, {uf}, Brazil")
         if lat is not None and lon is not None:
-            return lat, lon, dados_cep
+            return lat, lon, dados_cep, f"{logradouro} - {bairro}"
 
     if bairro:
         lat, lon = buscar_lat_lon_nominatim(f"{bairro}, {cidade}, {uf}, Brazil")
         if lat is not None and lon is not None:
-            return lat, lon, dados_cep
+            return lat, lon, dados_cep, f"{bairro}, {cidade}"
 
-    lat, lon = buscar_lat_lon_nominatim(f"{cidade}, {uf}, Brazil")
-    return lat, lon, dados_cep
+    lat, lon, origem_fb = fallback_por_bairro(bairro, cidade, cep_limpo)
+    return lat, lon, dados_cep, f"{origem_fb} (estimado)"
 
 
 def calcular_distancia_haversine(lat1, lon1, lat2, lon2):
@@ -232,10 +259,7 @@ def calcular_distancia_haversine(lat1, lon1, lat2, lon2):
 
 
 def gerar_lojas_com_distancia_real(cep, raio_busca):
-    lat_user, lon_user, dados_cep = obter_coordenadas_precisas(cep)
-
-    if lat_user is None or lon_user is None:
-        lat_user, lon_user = -23.5505, -46.6333
+    lat_user, lon_user, dados_cep, origem_coord = obter_coordenadas_precisas(cep)
 
     lojas_calculadas = []
     for loja in REDES_SUPERMERCADOS_REAIS:
@@ -252,7 +276,7 @@ def gerar_lojas_com_distancia_real(cep, raio_busca):
             })
 
     lojas_calculadas = sorted(lojas_calculadas, key=lambda x: x["distancia_km"])
-    return lojas_calculadas, dados_cep
+    return lojas_calculadas, dados_cep, origem_coord
 
 
 # 4. Dados dos Produtos
@@ -463,11 +487,19 @@ elif st.session_state.step == "custom_builder":
 elif st.session_state.step == "results":
     st.markdown('<div class="main-title">Comparativo Dinâmico 📍</div>', unsafe_allow_html=True)
 
+    base_lojas, dados_cep_atual, origem_coord = gerar_lojas_com_distancia_real(
+        st.session_state.user_cep,
+        st.session_state.search_radius
+    )
+    if dados_cep_atual:
+        st.session_state.dados_endereco = dados_cep_atual
+
     end_info = st.session_state.dados_endereco or {}
     ref_local = f"{end_info.get('bairro', 'Região')} - {end_info.get('localidade', 'São Paulo')}" if end_info else st.session_state.user_cep
 
     sub_text = f"Lojas num raio de até <strong>{st.session_state.search_radius} km</strong> (Ref: {ref_local})"
     st.markdown(f'<div class="sub-title">{sub_text}</div>', unsafe_allow_html=True)
+    st.caption(f"🎯 Ponto de cálculo: {origem_coord}")
 
     if st.session_state.basket_type == "oficial":
         with st.expander("📋 Ver 13 itens inclusos nesta Cesta Padrão (DIEESE)"):
@@ -480,10 +512,6 @@ elif st.session_state.step == "results":
                     st.markdown(f"- {item_data['nome']} x {item_data['qtd']}")
 
     st.markdown("<br>", unsafe_allow_html=True)
-
-    base_lojas, dados_cep_atual = gerar_lojas_com_distancia_real(st.session_state.user_cep, st.session_state.search_radius)
-    if dados_cep_atual:
-        st.session_state.dados_endereco = dados_cep_atual
 
     if st.session_state.basket_type == "custom":
         valor_base_custom = sum(
