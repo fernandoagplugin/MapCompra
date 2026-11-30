@@ -11,19 +11,24 @@ st.set_page_config(
     initial_sidebar_state="collapsed"
 )
 
-# 2. CSS Personalizado (Layout Smartphone + Cores Varejo)
+# 2. CSS Personalizado (Tela Unificada Branca + Cores Varejo)
 st.markdown("""
     <style>
-    .stApp { background-color: #F0F2F5; }
+    html, body, .stApp {
+        background-color: #FFFFFF !important;
+        margin: 0 !important;
+        padding: 0 !important;
+    }
 
     .block-container {
+        width: 100% !important;
         max-width: 420px !important;
-        background-color: #FFFFFF;
-        padding: 2rem 1.5rem;
-        border-radius: 24px;
-        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.12);
-        margin-top: 3rem;
-        margin-bottom: 3rem;
+        min-height: 100vh !important;
+        background-color: #FFFFFF !important;
+        padding: 1.5rem 1.25rem 2.5rem 1.25rem !important;
+        border-radius: 0px !important;
+        box-shadow: none !important;
+        margin: 0 auto !important;
     }
 
     #MainMenu {visibility: hidden;}
@@ -32,7 +37,8 @@ st.markdown("""
 
     .splash-wrap {
         background-color: #FFFFFF;
-        min-height: 260px;
+        width: 100%;
+        min-height: 82vh;
         display: flex;
         flex-direction: column;
         align-items: center;
@@ -74,7 +80,7 @@ st.markdown("""
 
     .splash-title {
         color: #E53935;
-        font-size: 2rem;
+        font-size: 2.1rem;
         font-weight: 900;
         letter-spacing: -0.5px;
         margin-top: 12px;
@@ -94,20 +100,20 @@ st.markdown("""
         font-size: 1.8rem;
         font-weight: 800;
         text-align: center;
-        margin-bottom: 0px;
+        margin-bottom: 4px;
     }
 
     .sub-title {
         color: #666666;
         font-size: 0.95rem;
         text-align: center;
-        margin-bottom: 20px;
+        margin-bottom: 18px;
     }
 
     .card-box {
         background-color: #FFFFFF;
         border: 1px solid #EEEEEE;
-        border-radius: 12px;
+        border-radius: 14px;
         padding: 16px;
         box-shadow: 0px 2px 8px rgba(0, 0, 0, 0.04);
         margin-bottom: 12px;
@@ -123,7 +129,7 @@ st.markdown("""
         border-radius: 10px;
         padding: 8px 10px;
         width: 100%;
-        box-shadow: 0 4px 10px rgba(229, 57, 53, 0.3);
+        box-shadow: 0 4px 10px rgba(229, 57, 53, 0.25);
         transition: all 0.2s ease;
     }
 
@@ -409,7 +415,7 @@ if not st.session_state.splash_done:
     splash_placeholder.markdown("""
         <div class="splash-wrap">
             <div class="splash-cart">
-                <svg width="76" height="76" viewBox="0 0 24 24" fill="none" stroke="#E53935" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <svg width="82" height="82" viewBox="0 0 24 24" fill="none" stroke="#E53935" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                     <circle cx="9" cy="21" r="1.4" fill="#E53935"></circle>
                     <circle cx="20" cy="21" r="1.4" fill="#E53935"></circle>
                     <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 1.95-1.57L23 6H6"></path>
