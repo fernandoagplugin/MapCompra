@@ -11,11 +11,16 @@ st.set_page_config(
     initial_sidebar_state="collapsed"
 )
 
-# 2. CSS Personalizado (Tela Unificada Branca + Cores Varejo)
+# 2. CSS Personalizado (Tela Unificada Branca + Alto Contraste Mobile)
 st.markdown("""
     <style>
+    :root {
+        color-scheme: light;
+    }
+
     html, body, .stApp {
         background-color: #FFFFFF !important;
+        color: #1E1E1E !important;
         margin: 0 !important;
         padding: 0 !important;
     }
@@ -25,10 +30,29 @@ st.markdown("""
         max-width: 420px !important;
         min-height: 100vh !important;
         background-color: #FFFFFF !important;
+        color: #1E1E1E !important;
         padding: 1.5rem 1.25rem 2.5rem 1.25rem !important;
         border-radius: 0px !important;
         box-shadow: none !important;
         margin: 0 auto !important;
+    }
+
+    .block-container p,
+    .block-container label,
+    .block-container li,
+    .block-container h1,
+    .block-container h2,
+    .block-container h3,
+    .block-container h4 {
+        color: #1E1E1E !important;
+    }
+
+    [data-testid="stCaptionContainer"],
+    [data-testid="stCaptionContainer"] * {
+        color: #4A4A4A !important;
+        opacity: 1 !important;
+        font-size: 0.84rem !important;
+        font-weight: 500 !important;
     }
 
     #MainMenu {visibility: hidden;}
@@ -96,7 +120,7 @@ st.markdown("""
     }
 
     .main-title {
-        color: #E53935;
+        color: #E53935 !important;
         font-size: 1.8rem;
         font-weight: 800;
         text-align: center;
@@ -104,7 +128,7 @@ st.markdown("""
     }
 
     .sub-title {
-        color: #666666;
+        color: #4A4A4A !important;
         font-size: 0.95rem;
         text-align: center;
         margin-bottom: 18px;
@@ -112,7 +136,8 @@ st.markdown("""
 
     .card-box {
         background-color: #FFFFFF;
-        border: 1px solid #EEEEEE;
+        color: #1E1E1E;
+        border: 1px solid #E5E5E5;
         border-radius: 14px;
         padding: 16px;
         box-shadow: 0px 2px 8px rgba(0, 0, 0, 0.04);
@@ -122,7 +147,7 @@ st.markdown("""
     div.stButton > button:first-child,
     div[data-testid="stFormSubmitButton"] > button:first-child {
         background: linear-gradient(90deg, #FF6F00, #E53935);
-        color: white;
+        color: #FFFFFF !important;
         font-weight: bold;
         font-size: 0.9rem;
         border: none;
@@ -136,20 +161,20 @@ st.markdown("""
     div.stButton > button:first-child:hover,
     div[data-testid="stFormSubmitButton"] > button:first-child:hover {
         background: linear-gradient(90deg, #E53935, #D32F2F);
-        color: white;
+        color: #FFFFFF !important;
     }
 
     .qtd-display {
         text-align: center;
         font-weight: 800;
         font-size: 1rem;
-        color: #222222;
+        color: #1E1E1E !important;
         padding-top: 6px;
     }
 
     .badge-orange {
         background-color: #FFF3E0;
-        color: #E65100;
+        color: #C43E00 !important;
         font-weight: bold;
         padding: 3px 10px;
         border-radius: 20px;
@@ -161,11 +186,11 @@ st.markdown("""
     .price-tag {
         font-size: 1.2rem;
         font-weight: 800;
-        color: #2E7D32;
+        color: #1B5E20 !important;
     }
 
     .address-text {
-        color: #555555;
+        color: #3D3D3D !important;
         font-size: 0.82rem;
         margin-top: 4px;
         margin-bottom: 6px;
@@ -173,7 +198,7 @@ st.markdown("""
 
     .info-pagamento {
         font-size: 0.78rem;
-        color: #555555;
+        color: #3D3D3D !important;
         margin-top: 6px;
         background-color: #FAFAFA;
         padding: 6px 10px;
@@ -471,8 +496,8 @@ elif st.session_state.step == "basket_selection":
     st.markdown("""
         <div class="card-box">
             <span class="badge-orange">🇧🇷 Padrão Oficial do Governo</span>
-            <h4 style="margin: 5px 0; color: #E53935;">Cesta Básica Nacional (13 Itens)</h4>
-            <p style="color: #666; font-size: 0.85rem;">Arroz, feijão, carne, óleo, leite, café, açúcar, pão, farinha, macarrão, tomate, batata e manteiga.</p>
+            <h4 style="margin: 5px 0; color: #E53935 !important;">Cesta Básica Nacional (13 Itens)</h4>
+            <p style="color: #4A4A4A !important; font-size: 0.85rem;">Arroz, feijão, carne, óleo, leite, café, açúcar, pão, farinha, macarrão, tomate, batata e manteiga.</p>
         </div>
     """, unsafe_allow_html=True)
 
@@ -486,8 +511,8 @@ elif st.session_state.step == "basket_selection":
     st.markdown("""
         <div class="card-box">
             <span class="badge-orange">⚙️ 100% Customizável</span>
-            <h4 style="margin: 5px 0; color: #E53935;">Cesta Personalizada</h4>
-            <p style="color: #666; font-size: 0.85rem;">Escolha itens e tamanhos no catálogo estendido (Limpeza, Higiene e mais).</p>
+            <h4 style="margin: 5px 0; color: #E53935 !important;">Cesta Personalizada</h4>
+            <p style="color: #4A4A4A !important; font-size: 0.85rem;">Escolha itens e tamanhos no catálogo estendido (Limpeza, Higiene e mais).</p>
         </div>
     """, unsafe_allow_html=True)
 
@@ -645,8 +670,8 @@ elif st.session_state.step == "results":
 
         card_vencedor_html = (
             f'<div class="card-box" style="border: 2px solid #2E7D32; background-color: #F1F8E9;">'
-            f'<span class="badge-orange" style="background-color: #C8E6C9; color: #2E7D32;">🏆 Menor Preço Total</span>'
-            f'<h3 style="margin: 5px 0; color: #1B5E20;">🛒 {vencedor["nome"]}</h3>'
+            f'<span class="badge-orange" style="background-color: #C8E6C9; color: #1B5E20 !important;">🏆 Menor Preço Total</span>'
+            f'<h3 style="margin: 5px 0; color: #1B5E20 !important;">🛒 {vencedor["nome"]}</h3>'
             f'<div class="address-text">📍 {vencedor["endereco"]} ({vencedor["distancia_km"]} km)</div>'
             f'<div class="price-tag" style="margin-bottom: 6px;">R$ {vencedor["preco_exibido"]:.2f}</div>'
             f'<div class="info-pagamento">💳🎫 Consulte formas de pagamento com a rede ({vencedor["nome"]}).</div>'
@@ -661,9 +686,9 @@ elif st.session_state.step == "results":
             for loja in demais_lojas:
                 card_loja_html = (
                     f'<div class="card-box">'
-                    f'<strong>🛒 {loja["nome"]}</strong><br>'
+                    f'<strong style="color: #1E1E1E !important;">🛒 {loja["nome"]}</strong><br>'
                     f'<div class="address-text">📍 {loja["endereco"]} ({loja["distancia_km"]} km)</div>'
-                    f'<span style="color: #E53935; font-weight: bold; font-size: 1.05rem;">R$ {loja["preco_exibido"]:.2f}</span><br>'
+                    f'<span style="color: #C62828 !important; font-weight: bold; font-size: 1.05rem;">R$ {loja["preco_exibido"]:.2f}</span><br>'
                     f'<div class="info-pagamento">💳🎫 Consulte formas de pagamento com a rede ({loja["nome"]}).</div>'
                     f'</div>'
                 )
