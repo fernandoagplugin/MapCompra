@@ -1,6 +1,7 @@
 import streamlit as st
 import requests
 import math
+import time
 
 # 1. Configuração da página (Mobile-First)
 st.set_page_config(
@@ -28,6 +29,65 @@ st.markdown("""
     #MainMenu {visibility: hidden;}
     footer {visibility: hidden;}
     header {visibility: hidden;}
+
+    .splash-wrap {
+        background-color: #FFFFFF;
+        min-height: 260px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 2rem 1rem;
+        text-align: center;
+    }
+
+    @keyframes carrinhoSurge {
+        0% {
+            opacity: 0;
+            transform: translateX(-36px) scale(0.88);
+        }
+        70% {
+            opacity: 1;
+            transform: translateX(4px) scale(1.03);
+        }
+        100% {
+            opacity: 1;
+            transform: translateX(0px) scale(1);
+        }
+    }
+
+    @keyframes nomeAparece {
+        0%, 42% {
+            opacity: 0;
+            transform: translateY(10px);
+        }
+        100% {
+            opacity: 1;
+            transform: translateY(0px);
+        }
+    }
+
+    .splash-cart {
+        color: #E53935;
+        animation: carrinhoSurge 0.7s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .splash-title {
+        color: #E53935;
+        font-size: 2rem;
+        font-weight: 900;
+        letter-spacing: -0.5px;
+        margin-top: 12px;
+        animation: nomeAparece 1.35s ease-out forwards;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .splash-cart, .splash-title {
+            animation: none;
+            opacity: 1;
+            transform: none;
+        }
+    }
 
     .main-title {
         color: #E53935;
@@ -326,6 +386,8 @@ CATALOGO_ESTENDIDO = {
 }
 
 # 5. Estado da Sessão
+if "splash_done" not in st.session_state:
+    st.session_state.splash_done = False
 if "step" not in st.session_state:
     st.session_state.step = "location_setup"
 if "basket_type" not in st.session_state:
@@ -338,6 +400,28 @@ if "dados_endereco" not in st.session_state:
     st.session_state.dados_endereco = None
 if "search_radius" not in st.session_state:
     st.session_state.search_radius = 15
+
+# ==========================================
+# ABERTURA ANIMADA (1X POR SESSÃO)
+# ==========================================
+if not st.session_state.splash_done:
+    splash_placeholder = st.empty()
+    splash_placeholder.markdown("""
+        <div class="splash-wrap">
+            <div class="splash-cart">
+                <svg width="76" height="76" viewBox="0 0 24 24" fill="none" stroke="#E53935" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="9" cy="21" r="1.4" fill="#E53935"></circle>
+                    <circle cx="20" cy="21" r="1.4" fill="#E53935"></circle>
+                    <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 1.95-1.57L23 6H6"></path>
+                </svg>
+            </div>
+            <div class="splash-title">MapCompra</div>
+        </div>
+    """, unsafe_allow_html=True)
+    time.sleep(1.35)
+    splash_placeholder.empty()
+    st.session_state.splash_done = True
+    st.rerun()
 
 # ==========================================
 # TELA 1: CONFIGURAÇÃO DE LOCALIZAÇÃO
